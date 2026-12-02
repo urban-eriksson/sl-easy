@@ -38,6 +38,8 @@ export const t = {
     retry: "Försök igen",
     stale: "Visar senast hämtade avgångar",
     now: "Nu",
+    earlier: "Visa tidigare",
+    departed: "Avgått",
     cancelled: "Inställd",
     platform: (p: string) => `Läge ${p}`,
     loadingLater: "Hämtar avgångar …",

@@ -147,6 +147,13 @@ each verified against the live services:
   sources, which then shows twice. `App` shows 60 rows and pages on as the user scrolls,
   day after day to the end of the files. Timetable rows carry a `trip` reference, so the
   sheet reads their stops from the line's file: instant, and right for every sign.
+- "Visa tidigare" above the plain list reveals departures that have left, 30 minutes per
+  tap (`since` in `App`), for the user already on board who wants the stops and the
+  connection at the other end. They are dimmed and say "Avgått". The list is in timetable
+  order, so a late departure that has not left yet sits among them. A departed row has
+  timetable times only: the board drops it when it leaves, and remembering its last seen
+  delay was turned down on purpose (neither timetable nor live). The scroll position is
+  held when they are added, so what just left is right above what was on screen.
 - `journey.ts` (pure, tested) and `journey-lookup.ts` (network): matching a departure to a
   planner journey for the stop list of a row that came from the departures API alone (no
   timetable file, or a board departure the timetable does not have). This is the fragile

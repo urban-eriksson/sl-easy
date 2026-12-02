@@ -1,5 +1,5 @@
-import { MapPin, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronUp, MapPin, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Alerts } from "@/components/alerts";
 import { AppHeader } from "@/components/app-header";
 import { DepartureList } from "@/components/departure-list";
@@ -22,6 +22,8 @@ import { useTimetable } from "@/lib/use-timetable";
 const PAGE = 60;
 /** Departures stay listed this long after they have left. */
 const GRACE_MS = 60_000;
+/** How much further back each "Visa tidigare" reaches. */
+const EARLIER_MS = 30 * 60_000;
 
 export function App() {
   const { view, openStation, openRoot, openDeparture, setTowards, back } = useNav();
@@ -79,9 +81,21 @@ export function App() {
     [timed, timetable.departures, all],
   );
   const from = after ?? now - GRACE_MS;
-  const plain = useMemo(() => full.filter((d) => d.expected >= from), [full, from]);
-  const [page, setPage] = useState({ of: station?.id, rows: PAGE });
+  // `since`: the user asked for earlier departures too (the train they are already on).
+  const [page, setPage] = useState<{ of?: number; rows: number; since?: number }>({
+    of: station?.id,
+    rows: PAGE,
+  });
+  // Arriving at a station, also back at one, starts from now again.
+  const stationId = station?.id;
+  useEffect(() => setPage({ of: stationId, rows: PAGE }), [stationId]);
   const rows = page.of === station?.id ? page.rows : PAGE;
+  const since = page.of === station?.id ? page.since : undefined;
+  const start = since ?? from;
+  const plain = useMemo(() => full.filter((d) => d.expected >= start), [full, start]);
+  // Earlier rows come on top of the page, they do not use it up.
+  const earlier = useMemo(() => plain.filter((d) => d.expected < from).length, [plain, from]);
+  const hasEarlier = useMemo(() => full.some((d) => d.expected < start), [full, start]);
 
   const modes = useMemo<Mode[]>(() => [...new Set(full.map((d) => d.line.mode))], [full]);
   const direct = useDirect(
@@ -93,16 +107,30 @@ export function App() {
     now,
   );
   const shown = useMemo(
-    () => (towards ? direct.departures : plain.slice(0, rows)),
-    [towards, direct.departures, plain, rows],
+    () => (towards ? direct.departures : plain.slice(0, earlier + rows)),
+    [towards, direct.departures, plain, earlier, rows],
   );
+
+  // Earlier rows are added above: hold what the user was reading where it is, so
+  // the departure that just left is the row right above it.
+  const sentinel = useRef<HTMLDivElement>(null);
+  const held = useRef<number | null>(null);
+  const showEarlier = () => {
+    held.current = sentinel.current?.getBoundingClientRect().top ?? null;
+    setPage({ of: station?.id, rows, since: start - EARLIER_MS });
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the earlier rows have rendered
+  useLayoutEffect(() => {
+    const top = sentinel.current?.getBoundingClientRect().top;
+    if (held.current !== null && top !== undefined) window.scrollBy(0, top - held.current);
+    held.current = null;
+  }, [since]);
 
   // Page in more while the end of the list is on screen: the next rows of the
   // timetable (then its next day), or the next planner page of a "till" list.
-  const sentinel = useRef<HTMLDivElement>(null);
   const { loadMore, refresh, loading: loadingMore, done: directDone } = direct;
   const { more: nextDay, end: lastDay, days } = timetable;
-  const plainDone = !timed || (rows >= plain.length && lastDay);
+  const plainDone = !timed || (earlier + rows >= plain.length && lastDay);
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-observes after each page, so a still-visible end loads the next one
   useEffect(() => {
     const el = sentinel.current;
@@ -114,7 +142,8 @@ export function App() {
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return;
         if (towards) loadMore();
-        else if (rows < plain.length) setPage({ of: station?.id, rows: rows + PAGE });
+        else if (earlier + rows < plain.length)
+          setPage({ of: station?.id, rows: rows + PAGE, since });
         else nextDay();
       },
       { rootMargin: "400px" },
@@ -131,6 +160,8 @@ export function App() {
     shown.length,
     plainDone,
     rows,
+    earlier,
+    since,
     plain.length,
     days,
     nextDay,
@@ -210,8 +241,23 @@ export function App() {
                     {board.problem === "busy" ? t.list.busy : t.list.failed}
                   </p>
                 ) : null}
+                {!towards && timed && hasEarlier ? (
+                  <button
+                    type="button"
+                    onClick={showEarlier}
+                    className="mx-auto mt-1 mb-2 flex items-center gap-1.5 rounded-full border border-brand py-1.5 pr-4 pl-3 text-sm font-medium text-brand outline-none focus-visible:ring-3 active:bg-card"
+                  >
+                    <ChevronUp aria-hidden className="size-4" />
+                    {t.list.earlier}
+                  </button>
+                ) : null}
                 {shown.length > 0 ? (
-                  <DepartureList departures={shown} now={now} onOpen={openDeparture} />
+                  <DepartureList
+                    departures={shown}
+                    now={now}
+                    departedBefore={now - GRACE_MS}
+                    onOpen={openDeparture}
+                  />
                 ) : towards ? (
                   directDone ? (
                     <p className="py-10 text-center text-muted-foreground">
