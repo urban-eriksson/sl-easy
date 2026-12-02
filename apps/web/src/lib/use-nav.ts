@@ -29,20 +29,17 @@ function linkedStation(): Station | null {
   return store.recent().find((s) => s.id === id) ?? { id, name: "" };
 }
 
-function initialView(): { view: View; cold: boolean } {
-  if (isView(history.state)) return { view: history.state, cold: false };
-  const linked = linkedStation();
-  return {
-    view: { station: linked ?? store.last() ?? null, departure: null, depth: 0 },
-    cold: !linked,
-  };
+/** Without a link the app opens where the user last chose to stand. */
+function initialView(): View {
+  if (isView(history.state)) return history.state;
+  return { station: linkedStation() ?? store.last() ?? null, departure: null, depth: 0 };
 }
 
 const urlOf = (station: Station | null) =>
   station ? `${location.pathname}?s=${station.id}` : location.pathname;
 
 export function useNav() {
-  const [{ view, cold }, setState] = useState(initialView);
+  const [view, setState] = useState(initialView);
   // History calls are side effects: they read the current view here, not in a state updater.
   const current = useRef(view);
   current.current = view;
@@ -55,7 +52,7 @@ export function useNav() {
       const change = landing.current;
       landing.current = null;
       if (change) go(change(e.state), true);
-      else setState({ view: e.state, cold: false });
+      else setState(e.state);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -65,7 +62,7 @@ export function useNav() {
     if (replace) history.replaceState(next, "", urlOf(next.station));
     else history.pushState(next, "", urlOf(next.station));
     current.current = next;
-    setState({ view: next, cold: false });
+    setState(next);
   }, []);
 
   // A change to make to the entry a `history.back()` / `go()` lands on, once it has landed.
@@ -81,7 +78,6 @@ export function useNav() {
       const replace = options?.replace ?? current.current.departure !== null;
       const depth = current.current.depth + (replace ? 0 : 1);
       go({ station, departure: null, arrival: options?.arrival, depth }, replace);
-      if (station.name) store.visit(station);
       window.scrollTo(0, 0);
     },
     [go],
@@ -101,7 +97,7 @@ export function useNav() {
         landing.current = () => root;
         history.go(-depth);
       }
-      store.visit(station);
+      store.pick(station);
       window.scrollTo(0, 0);
     },
     [go],
@@ -132,5 +128,5 @@ export function useNav() {
 
   const back = useCallback(() => history.back(), []);
 
-  return { view, cold, openStation, openRoot, openDeparture, setTowards, back };
+  return { view, openStation, openRoot, openDeparture, setTowards, back };
 }

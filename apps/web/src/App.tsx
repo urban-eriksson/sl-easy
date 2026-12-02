@@ -24,7 +24,7 @@ const PAGE = 60;
 const GRACE_MS = 60_000;
 
 export function App() {
-  const { view, cold, openStation, openRoot, openDeparture, setTowards, back } = useNav();
+  const { view, openStation, openRoot, openDeparture, setTowards, back } = useNav();
   const station = view.station;
   const now = useNow(15_000);
 
@@ -42,26 +42,10 @@ export function App() {
   }, [stations, station, openStation]);
 
   const { position, locating, problem: locationProblem, locate } = useLocation();
-  const nearest = useMemo<Station | null>(() => {
-    const p = stations && position ? stations.nearest(position.lat, position.lon, 1)[0] : null;
-    return p ? { id: p.id, name: p.name } : null;
-  }, [stations, position]);
-
-  // Opened from the home screen, not from a link: go to the stop the user is standing at.
-  const follow = useRef(cold && store.followsLocation());
-  useEffect(() => {
-    if (follow.current) locate();
-  }, [locate]);
-  useEffect(() => {
-    if (!follow.current || !nearest) return;
-    follow.current = false;
-    if (nearest.id !== station?.id) openStation(nearest, { replace: true });
-  }, [nearest, station, openStation]);
 
   const [picking, setPicking] = useState(false);
   // The station panel: nothing changes until a station is picked in it.
   const pick = useCallback(() => {
-    follow.current = false;
     setPicking(true);
     locate();
   }, [locate]);
@@ -170,9 +154,10 @@ export function App() {
         arrival={view.arrival ? formatClock(view.arrival) : undefined}
         canGoBack={view.depth > 0}
         locating={locating}
+        recent={recent.filter((s) => s.name && s.id !== station?.id)}
         onBack={back}
         onPick={pick}
-        onLocate={pick}
+        onSelect={select}
       />
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-3 pb-8 sm:px-6">

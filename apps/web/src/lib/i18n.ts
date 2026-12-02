@@ -5,6 +5,7 @@ export const t = {
     back: "Tillbaka",
     pickStation: "Byt hållplats",
     locate: "Hållplatser nära dig",
+    recent: "Senaste hållplatser",
     close: "Stäng",
   },
   welcome: {

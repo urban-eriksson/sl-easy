@@ -6,7 +6,8 @@ public APIs for live data.
 
 **Live:** https://sl.korist.se
 
-- Opens on the nearest station; search and nearby lookup are local and instant
+- Opens on the station you last chose; the nearest stations and search are one tap away,
+  local and instant
 - The whole timetable for the coming week, scrolling as far as you like, timetable time
   first with live delay beside it
 - Tap a departure for its stops; tap a stop to see every direct way there ("Till Hornstull"),

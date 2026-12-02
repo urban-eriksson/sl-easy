@@ -1,13 +1,9 @@
 import { useCallback, useState } from "react";
-import { store } from "./store";
 
 export type Position = { lat: number; lon: number };
 export type LocationProblem = "denied" | "failed" | "unsupported";
 
-/**
- * The device position, on request. After the first request the app asks again
- * at every start (see App), which is what makes it open on the nearest station.
- */
+/** The device position, on request: the station panel asks when it opens. */
 export function useLocation() {
   const [position, setPosition] = useState<Position | null>(null);
   const [locating, setLocating] = useState(false);
@@ -24,13 +20,11 @@ export function useLocation() {
       navigator.geolocation.getCurrentPosition(
         (p) => {
           const next = { lat: p.coords.latitude, lon: p.coords.longitude };
-          store.setFollowsLocation(true);
           setPosition(next);
           setLocating(false);
           resolve(next);
         },
         (err) => {
-          if (err.code === err.PERMISSION_DENIED) store.setFollowsLocation(false);
           setProblem(err.code === err.PERMISSION_DENIED ? "denied" : "failed");
           setLocating(false);
           resolve(null);

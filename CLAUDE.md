@@ -10,7 +10,8 @@ https://sl.korist.se (S3 + CloudFront, first deployed 2026-11-25).
 No API of its own: the browser calls SL's public APIs directly, with no key, and reads
 timetable files that a nightly job publishes beside the app.
 
-Two things to protect: it opens on the nearest station without being asked, and it is fast.
+Two things to protect: it opens straight on a station's departures (the one last chosen),
+with the nearest stations one tap away, and it is fast.
 It is a departure board you can walk through station by station, not a trip planner.
 
 ## Layout
@@ -123,13 +124,17 @@ each verified against the live services:
   Medborgarplatsen). This is also the only place the app can scroll into later departures.
 - `use-location` + `stations.ts`: the full station list ships with the app as a fingerprinted
   JSON (`src/data/stations.json`, generated). Nearest-station lookup and search are local and
-  instant. After the user has asked for their position once, a cold start (no `?s=`) asks
-  again and switches to the nearest station.
-- The station panel (`station-picker.tsx`) is the one place to choose where to stand. The
-  header's station name and position button both open it: stations nearest first, a search
-  box on top. Opening it never changes the station by itself (the position button once jumped
-  straight to the nearest station, which surprised). A station picked there becomes the root:
-  `openRoot` rewinds the app's history, so there is no Back from it.
+  instant. A start with no `?s=` opens on the station last chosen as root (`store.last`); it
+  does not jump to the nearest one. In town the nearest stop is too often not the wanted one,
+  so the user asked for the choice to stick (an earlier version followed the position).
+- The station panel (`station-picker.tsx`) is the place to choose where to stand. The
+  header's position button opens it: stations nearest first, a search box on top. Opening it
+  never changes the station by itself (the position button once jumped straight to the
+  nearest station, which surprised). A station picked there becomes the root: `openRoot`
+  rewinds the app's history, so there is no Back from it, and `store.pick` remembers it.
+- At a root station the header's name has a chevron and opens a menu of the other roots
+  picked lately (`store.recent`, eight at most); picking one is `openRoot` too. Stations only
+  passed through by following a departure are not remembered.
 - Following a departure to a stop (the arrow in the sheet) carries its timetable arrival time
   in the view (`view.arrival`); the header shows it after the station name and the lists
   start there. A "till" list pages from that time.
@@ -165,7 +170,8 @@ each verified against the live services:
 - Colour means a line: the pills use SL's line colours (`--line-*` in `index.css`) and
   nothing else in the lists is coloured. Text is ash white; amber is "late", red is "cancelled".
 - Pink (`--brand`, #ffbbdd) is the app's neon sign and stays out of the lists: the icon,
-  the station name in the header and the line under it. The icon is the user's artwork,
+  the header (station name, chevron, position button, the line under it) and the arrow
+  button in the stop sheet, ringed in pink to say "this moves you". The icon is the user's artwork,
   `apps/web/icon-source.jpg`; `npm run icons` cuts it into the PNGs and the ico.
 - The timetable time leads every row; live data (minutes left, `+3`) is the smaller line.
 - `public/sw.js` is network-first for the page and cache-first for fingerprinted assets.

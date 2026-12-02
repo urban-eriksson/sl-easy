@@ -59,6 +59,7 @@
   --brand: #ffbbdd;
   --brand-glow: #ff5fae;
   --radius: 0.75rem;
+  --top-inset: env(safe-area-inset-top);
 
   /* SL's own line colours. */
   --line-metro-red: #e4002b;
@@ -71,6 +72,23 @@
   --line-ferry: #00bce4;
 
   color-scheme: dark;
+}
+
+/*
+ * Opened from the iPhone home screen the page runs under the status bar, and iOS
+ * fades the top of it: the fade reaches below the safe area and dimmed the header's
+ * title. There the top rows sit a little lower.
+ */
+@media (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) {
+    :root {
+      --top-inset: calc(env(safe-area-inset-top) + 0.75rem);
+    }
+  }
+}
+
+@utility pt-top {
+  padding-top: var(--top-inset);
 }
 
 @keyframes sheet-up {

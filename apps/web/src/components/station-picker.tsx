@@ -79,7 +79,7 @@ export function StationPicker({
       role="dialog"
       aria-modal="true"
       aria-label={t.nav.pickStation}
-      className="fixed inset-0 z-50 flex animate-panel-in flex-col bg-background pt-[env(safe-area-inset-top)]"
+      className="fixed inset-0 z-50 flex animate-panel-in flex-col bg-background pt-top"
     >
       <form
         className="mx-auto flex h-14 w-full max-w-2xl shrink-0 items-center gap-1 px-2 sm:px-4"

@@ -2,13 +2,11 @@
 import type { Station } from "./model";
 
 const KEY = "sl-easy";
-const MAX_RECENT = 6;
+const MAX_RECENT = 8;
 
 type Saved = {
   last?: Station;
   recent?: Station[];
-  /** Set once the user has asked for their position: from then on it is used at start. */
-  useLocation?: boolean;
 };
 
 function read(): Saved {
@@ -43,16 +41,13 @@ export const store = {
     const list = read().recent;
     return Array.isArray(list) ? list.filter(isStation) : [];
   },
-  /** Remember a station as the current one and move it to the front of the recents. */
-  visit(station: Station) {
+  /**
+   * A station the user chose to stand at: the app opens on it next time, and it
+   * moves to the front of the recents. Stations merely passed through are not kept.
+   */
+  pick(station: Station) {
     const s = { id: station.id, name: station.name };
     const recent = [s, ...store.recent().filter((r) => r.id !== s.id)].slice(0, MAX_RECENT);
     write({ last: s, recent });
-  },
-  followsLocation(): boolean {
-    return read().useLocation === true;
-  },
-  setFollowsLocation(value: boolean) {
-    write({ useLocation: value });
   },
 };

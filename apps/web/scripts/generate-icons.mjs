@@ -2,64 +2,54 @@
  * One-off: cuts the icon artwork (icon-source.jpg) into the PNG sizes the manifest,
  * iOS and the browser tab need. Run `npm run icons` after replacing it, commit the output.
  *
- * The artwork is a rounded square drawn on a checkerboard, so it is cropped to the
- * square and its corners are filled with the square's own near-black.
+ * The artwork is a neon frame on full-bleed black, 1024px square, with a wide black
+ * margin around the frame.
  */
 import { writeFileSync } from "node:fs";
 import sharp from "sharp";
 
 const SOURCE = "icon-source.jpg";
-/** The square inside the 1024px artwork, a few pixels in from its edge. */
-const CROP = { left: 126, top: 126, width: 772, height: 772 };
-/** Corner radius of the square, taken a little large so no checkerboard is left. */
-const RADIUS = 150;
-const BG = "#060606";
+const BG = "#000000";
+/** Trimmed off each side so the frame fills the icon; its glow still fits. */
+const TRIM = 52;
 
 const rounded = (size, radius) =>
   Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${radius}"/></svg>`,
   );
 
-// The square with see-through corners, and the same on a full near-black square.
-const cut = await sharp(SOURCE)
-  .extract(CROP)
-  .ensureAlpha()
-  .composite([{ input: rounded(CROP.width, RADIUS), blend: "dest-in" }])
-  .png()
-  .toBuffer();
-const full = await sharp({
-  create: { width: CROP.width, height: CROP.height, channels: 4, background: BG },
-})
-  .composite([{ input: cut }])
+const { width } = await sharp(SOURCE).metadata();
+const side = width - 2 * TRIM;
+const tight = await sharp(SOURCE)
+  .extract({ left: TRIM, top: TRIM, width: side, height: side })
   .png()
   .toBuffer();
 
 const targets = [
-  { size: 192, out: "public/icon-192.png" },
-  { size: 512, out: "public/icon-512.png" },
-  // iOS rounds the corners harder than the artwork does: keep the frame clear of them.
-  { size: 180, out: "public/apple-touch-icon.png", inset: 0.04 },
-  // Maskable: the artwork shrunk into the safe zone on a full-bleed background.
-  { size: 192, out: "public/icon-maskable-192.png", inset: 0.14 },
-  { size: 512, out: "public/icon-maskable-512.png", inset: 0.14 },
+  { size: 192, out: "public/icon-192.png", from: tight },
+  { size: 512, out: "public/icon-512.png", from: tight },
+  { size: 180, out: "public/apple-touch-icon.png", from: tight },
+  // Maskable: the launcher may cut a circle, so keep the artwork's own margin.
+  { size: 192, out: "public/icon-maskable-192.png", from: SOURCE },
+  { size: 512, out: "public/icon-maskable-512.png", from: SOURCE },
 ];
 
-for (const { size, out, inset = 0 } of targets) {
-  const inner = Math.round(size * (1 - 2 * inset));
-  const art = await sharp(full).resize(inner, inner).png().toBuffer();
-  await sharp({ create: { width: size, height: size, channels: 4, background: BG } })
-    .composite([{ input: art }])
-    .png()
-    .toFile(out);
+for (const { size, out, from } of targets) {
+  await sharp(from).resize(size, size).flatten({ background: BG }).png().toFile(out);
   console.log(`wrote ${out} (${size}x${size})`);
 }
 
 // The browser tab: rounded, see-through corners.
-await sharp(cut).resize(96, 96).png().toFile("public/favicon.png");
+const tab = await sharp(tight)
+  .ensureAlpha()
+  .composite([{ input: rounded(side, Math.round(side * 0.2)), blend: "dest-in" }])
+  .png()
+  .toBuffer();
+await sharp(tab).resize(96, 96).png().toFile("public/favicon.png");
 console.log("wrote public/favicon.png (96x96)");
 
 // favicon.ico for browsers that ask for it: one 32px PNG in an ICO wrapper.
-const png = await sharp(cut).resize(32, 32).png().toBuffer();
+const png = await sharp(tab).resize(32, 32).png().toBuffer();
 const header = Buffer.alloc(22);
 header.writeUInt16LE(1, 2); // type: icon
 header.writeUInt16LE(1, 4); // one image
