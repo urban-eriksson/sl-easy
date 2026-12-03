@@ -180,6 +180,8 @@ each verified against the live services:
   the header (station name, chevron, position button, the line under it) and the arrow
   button in the stop sheet, ringed in pink to say "this moves you". The icon is the user's artwork,
   `apps/web/icon-source.jpg`; `npm run icons` cuts it into the PNGs and the ico.
+- A small control keeps a 40px tap area: the arrow's pink ring in the stop sheet is drawn
+  smaller than its button.
 - The timetable time leads every row; live data (minutes left, `+3`) is the smaller line.
 - `public/sw.js` is network-first for the page and cache-first for fingerprinted assets.
   Nothing needs bumping on release.

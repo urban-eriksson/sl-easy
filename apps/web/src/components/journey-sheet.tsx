@@ -214,9 +214,12 @@ function StopList({
                   type="button"
                   onClick={() => onOpenStation({ id: target.id, name: target.name }, stop.planned)}
                   aria-label={t.sheet.openStation(target.name)}
-                  className="flex size-10 shrink-0 items-center justify-center rounded-full border border-brand bg-background text-brand outline-none focus-visible:ring-3 active:bg-muted"
+                  className="group flex size-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-3"
                 >
-                  <ArrowRight aria-hidden className="size-4" />
+                  {/* The ring is smaller than the button: the whole 40px takes the tap. */}
+                  <span className="flex size-7 items-center justify-center rounded-full border border-brand bg-background text-brand group-active:bg-muted">
+                    <ArrowRight aria-hidden className="size-4" />
+                  </span>
                 </button>
               </>
             ) : (

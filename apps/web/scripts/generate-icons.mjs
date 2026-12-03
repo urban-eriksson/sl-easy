@@ -2,34 +2,30 @@
  * One-off: cuts the icon artwork (icon-source.jpg) into the PNG sizes the manifest,
  * iOS and the browser tab need. Run `npm run icons` after replacing it, commit the output.
  *
- * The artwork is a neon frame on full-bleed black, 1024px square, with a wide black
- * margin around the frame.
+ * The artwork is 1024px square: "SL" on black, with a pink glow along the edges.
+ * It is cut snug around the letters so they fill the icon.
  */
 import { writeFileSync } from "node:fs";
 import sharp from "sharp";
 
 const SOURCE = "icon-source.jpg";
 const BG = "#000000";
-/** Trimmed off each side so the frame fills the icon; its glow still fits. */
-const TRIM = 52;
+/** The square around the letters (they span x 206-800, y 268-724): about 78 % wide. */
+const CROP = { left: 123, top: 116, width: 760, height: 760 };
 
 const rounded = (size, radius) =>
   Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${radius}"/></svg>`,
   );
 
-const { width } = await sharp(SOURCE).metadata();
-const side = width - 2 * TRIM;
-const tight = await sharp(SOURCE)
-  .extract({ left: TRIM, top: TRIM, width: side, height: side })
-  .png()
-  .toBuffer();
+const side = CROP.width;
+const tight = await sharp(SOURCE).extract(CROP).png().toBuffer();
 
 const targets = [
   { size: 192, out: "public/icon-192.png", from: tight },
   { size: 512, out: "public/icon-512.png", from: tight },
   { size: 180, out: "public/apple-touch-icon.png", from: tight },
-  // Maskable: the launcher may cut a circle, so keep the artwork's own margin.
+  // Maskable: the launcher may cut a circle, so the letters keep the artwork's own margin.
   { size: 192, out: "public/icon-maskable-192.png", from: SOURCE },
   { size: 512, out: "public/icon-maskable-512.png", from: SOURCE },
 ];
